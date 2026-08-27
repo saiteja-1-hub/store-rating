@@ -1,0 +1,74 @@
+// Prisma schema — PostgreSQL
+// Run `npx prisma migrate dev --name init` after setting DATABASE_URL in .env
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  NORMAL_USER
+  STORE_OWNER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String   @db.VarChar(60)
+  email     String   @unique
+  password  String
+  address   String   @db.VarChar(400)
+  role      Role     @default(NORMAL_USER)
+
+  // If this user is a STORE_OWNER, this is the store they own (1-to-1)
+  store     Store?
+
+  // Ratings this user has submitted (1-to-many)
+  ratings   Rating[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@map("users")
+}
+
+model Store {
+  id        String   @id @default(uuid())
+  name      String   @db.VarChar(60)
+  email     String   @unique
+  address   String   @db.VarChar(400)
+
+  ownerId   String   @unique
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  ratings   Rating[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@map("stores")
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  value     Int      // 1 to 5, enforced at the application layer
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One rating per user per store — resubmitting updates the existing row
+  @@unique([userId, storeId])
+  @@map("ratings")
+}
