@@ -21,6 +21,14 @@ app.use(
 );
 app.use(express.json());
 
+   app.get('/', (req, res) => {
+     res.json({
+       message: 'Store Rating API is running.',
+       health: '/api/health',
+       docs: 'See project README for the full list of endpoints.',
+     });
+   });
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
